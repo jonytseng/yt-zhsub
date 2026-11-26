@@ -5,6 +5,8 @@
 // @description  雙語學習字幕＋控制面板＋筆記面板＋雲端自動同步，一個腳本全包。左上角「字幕 ⚙」調大小／背景／位置；字幕上的把手可拖曳移動、縮放；右下角「筆記」看學習筆記。Alt+Z 字幕開關、Alt+X 英文開關、Alt+N 筆記開關。
 // @match        https://www.youtube.com/*
 // @run-at       document-idle
+// @updateURL    https://raw.githubusercontent.com/jonytseng/yt-zhsub/main/scripts/yt-zhsub.user.js
+// @downloadURL  https://raw.githubusercontent.com/jonytseng/yt-zhsub/main/scripts/yt-zhsub.user.js
 // @grant        GM_registerMenuCommand
 // @grant        GM_xmlhttpRequest
 // @connect      raw.githubusercontent.com
