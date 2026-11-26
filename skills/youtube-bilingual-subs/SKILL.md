@@ -38,7 +38,7 @@ YouTube 內建的「自動翻譯」品質差、會把術語翻成中文，所以
 ```
 每次更新都要改 `updated`（例如目前時間），使用者那邊才會覆蓋舊版。長字幕重複項要先補好再推。
 
-快捷鍵：Alt+Z 字幕開關、Alt+X 英文開關、Alt+N 筆記開關、Alt+↑／↓ 字體大小、Alt+R 重設位置。
+快捷鍵：Alt+Z 字幕開關、Alt+X 英文開關、Alt+N 筆記開關、Alt+J 筆記跳到現在播放的段落、Alt+↑／↓ 字體大小、Alt+R 重設位置。
 Tampermonkey 選單：「匯入字幕檔（.zhsub.json）或筆記（.md）」「清除這支影片的字幕」。`.zhsub.json` 裡如果有 `notes` 欄位，會一起匯入筆記。
 
 localStorage 是依網域共用的：Claude 在**任何一個 youtube.com 分頁**（例如 `https://www.youtube.com/robots.txt`，不會播放影片）寫入，使用者自己的影片分頁就讀得到，不必動使用者正在看的分頁。

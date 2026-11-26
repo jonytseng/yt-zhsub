@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube 中文學習字幕（Claude 整理）完整版
 // @namespace    jony.zhsub
-// @version      2.2
+// @version      2.3
 // @description  雙語學習字幕＋控制面板＋筆記面板＋雲端自動同步，一個腳本全包。左上角「字幕 ⚙」調大小／背景／位置；字幕上的把手可拖曳移動、縮放；右下角「筆記」看學習筆記（可拖曳、縮放、調字體）。Alt+Z 字幕開關、Alt+X 英文開關、Alt+N 筆記開關。
 // @match        https://www.youtube.com/*
 // @run-at       document-idle
@@ -50,6 +50,8 @@
     #zhn-head button{background:none;border:1px solid #444;color:#ccc;font-size:13px;cursor:pointer;border-radius:6px;padding:2px 8px;height:26px}
     #zhn-head button:hover{background:#333}
     #zhn-head .zx{border:none;font-size:18px;color:#aaa}
+    #zhn-head .znow{border-color:#ffd54a;color:#ffd54a}
+    #zhn-body .zhn-hit{background:rgba(255,213,74,.22);border-radius:4px;transition:background 1.5s}
     #zhn-body{overflow:auto;padding:10px 16px 24px;flex:1}
     #zhn-grip{position:absolute;right:2px;bottom:2px;width:14px;height:14px;pointer-events:none;
       background:linear-gradient(135deg,transparent 50%,#ffd54a 50%,#ffd54a 60%,transparent 60%,transparent 70%,#ffd54a 70%,#ffd54a 80%,transparent 80%)}
@@ -157,8 +159,9 @@
   const fMinus = document.createElement('button'); fMinus.textContent = 'A−'; fMinus.title = '字小一點';
   const fPlus = document.createElement('button'); fPlus.textContent = 'A+'; fPlus.title = '字大一點';
   const fReset = document.createElement('button'); fReset.textContent = '重設'; fReset.title = '回到預設位置和大小';
+  const fNow = document.createElement('button'); fNow.className = 'znow'; fNow.textContent = '⏱ 跳到現在'; fNow.title = '筆記捲到影片目前播放的段落（Alt+J）';
   const close = document.createElement('button'); close.className = 'zx'; close.textContent = '✕';
-  head.append(title, fMinus, fPlus, fReset, close);
+  head.append(title, fNow, fMinus, fPlus, fReset, close);
   const body = document.createElement('div'); body.id = 'zhn-body';
   const grip = document.createElement('div'); grip.id = 'zhn-grip';
   panel.append(head, body, grip);
@@ -225,7 +228,7 @@
         const a = document.createElement('a');
         a.textContent = m[1];
         const tm = m[2].match(/[?&]v=([\w-]+).*[?&]t=(\d+)s?/);
-        if (tm && tm[1] === videoId()) { a.onclick = (e) => { e.preventDefault(); seekTo(+tm[2]); }; }
+        if (tm && tm[1] === videoId()) { a.dataset.sec = tm[2]; a.onclick = (e) => { e.preventDefault(); seekTo(+tm[2]); }; }
         else { a.href = m[2]; a.target = '_blank'; }
         parent.appendChild(a);
       } else parent.appendChild(document.createTextNode(p));
@@ -286,6 +289,32 @@
       const p = document.createElement('p'); p.style.margin = '6px 0'; inline(p, l); body.appendChild(p); i++;
     }
   }
+
+  // 筆記捲到影片目前播放位置對應的段落
+  function jumpToNow() {
+    const v = document.querySelector('#movie_player video');
+    if (!v) return;
+    const t = v.currentTime;
+    let best = null, bestSec = -1;
+    body.querySelectorAll('a[data-sec]').forEach((a) => {
+      const s = +a.dataset.sec;
+      if (s <= t + 1 && s >= bestSec) {
+        // 同一個時間點優先用標題，其次用最早出現的那個
+        const isH = !!a.closest('h1,h2,h3');
+        if (s > bestSec || (isH && !(best && best.closest('h1,h2,h3')))) { best = a; bestSec = s; }
+      }
+    });
+    if (!best) { body.scrollTop = 0; return; }
+    let blk = best;
+    while (blk.parentElement && blk.parentElement !== body) blk = blk.parentElement;
+    body.scrollTop = blk.offsetTop - body.offsetTop - 8;
+    blk.classList.add('zhn-hit');
+    setTimeout(() => blk.classList.remove('zhn-hit'), 1800);
+  }
+  fNow.onclick = jumpToNow;
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey && e.code === 'KeyJ' && notesRaw) { panel.classList.add('open'); jumpToNow(); e.preventDefault(); }
+  });
 
   function notesTick() {
     const id = videoId();
