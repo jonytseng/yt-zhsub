@@ -35,7 +35,7 @@
 2. 下載兩個 Claude 技能，到 Claude 的技能設定上傳：
    - [youtube-bilingual-subs.zip](skills/youtube-bilingual-subs.zip)（字幕）
    - [youtube-study-notes.zip](skills/youtube-study-notes.zip)（學習筆記）
-3. 安裝 [Claude in Chrome](https://claude.com/chrome) 擴充功能
+3. 安裝 Claude in Chrome 擴充功能（Chrome 線上應用程式商店搜尋「Claude」）
 4. 打開英文教學影片，在 Claude 側邊欄說「翻譯字幕」「做學習筆記」
 
 Claude 會直接把字幕和筆記送進你的瀏覽器，打開影片就有。
