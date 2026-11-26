@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         YouTube 中文學習字幕（Claude 整理）完整版
 // @namespace    jony.zhsub
-// @version      2.1
-// @description  雙語學習字幕＋控制面板＋筆記面板＋雲端自動同步，一個腳本全包。左上角「字幕 ⚙」調大小／背景／位置；字幕上的把手可拖曳移動、縮放；右下角「筆記」看學習筆記。Alt+Z 字幕開關、Alt+X 英文開關、Alt+N 筆記開關。
+// @version      2.2
+// @description  雙語學習字幕＋控制面板＋筆記面板＋雲端自動同步，一個腳本全包。左上角「字幕 ⚙」調大小／背景／位置；字幕上的把手可拖曳移動、縮放；右下角「筆記」看學習筆記（可拖曳、縮放、調字體）。Alt+Z 字幕開關、Alt+X 英文開關、Alt+N 筆記開關。
 // @match        https://www.youtube.com/*
 // @run-at       document-idle
 // @updateURL    https://raw.githubusercontent.com/jonytseng/yt-zhsub/main/scripts/yt-zhsub.user.js
@@ -44,9 +44,15 @@
       background:#181818;color:#eee;border:1px solid #333;border-radius:12px;box-shadow:0 6px 30px rgba(0,0,0,.6);
       font:14px/1.65 "PingFang TC","Noto Sans TC",sans-serif}
     #zhn-panel.open{display:flex}
-    #zhn-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #333;font-weight:700}
-    #zhn-head button{background:none;border:none;color:#aaa;font-size:18px;cursor:pointer}
-    #zhn-body{overflow:auto;padding:10px 16px 24px}
+    #zhn-panel{resize:both;overflow:hidden;min-width:280px;min-height:200px;box-sizing:border-box}
+    #zhn-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 12px;border-bottom:1px solid #333;font-weight:700;cursor:move;user-select:none;flex:none}
+    #zhn-head .zt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #zhn-head button{background:none;border:1px solid #444;color:#ccc;font-size:13px;cursor:pointer;border-radius:6px;padding:2px 8px;height:26px}
+    #zhn-head button:hover{background:#333}
+    #zhn-head .zx{border:none;font-size:18px;color:#aaa}
+    #zhn-body{overflow:auto;padding:10px 16px 24px;flex:1}
+    #zhn-grip{position:absolute;right:2px;bottom:2px;width:14px;height:14px;pointer-events:none;
+      background:linear-gradient(135deg,transparent 50%,#ffd54a 50%,#ffd54a 60%,transparent 60%,transparent 70%,#ffd54a 70%,#ffd54a 80%,transparent 80%)}
     #zhn-body h1{font-size:18px;margin:18px 0 8px;color:#ffd54a}
     #zhn-body h2{font-size:16px;margin:16px 0 6px;color:#ffd54a}
     #zhn-body h3{font-size:15px;margin:14px 0 6px;color:#fff}
@@ -147,14 +153,60 @@
   const panel = document.createElement('div');
   panel.id = 'zhn-panel';
   const head = document.createElement('div'); head.id = 'zhn-head';
-  const title = document.createElement('span'); title.textContent = '這支影片的筆記';
-  const close = document.createElement('button'); close.textContent = '✕';
-  head.append(title, close);
+  const title = document.createElement('span'); title.className = 'zt'; title.textContent = '筆記（拖這裡移動）';
+  const fMinus = document.createElement('button'); fMinus.textContent = 'A−'; fMinus.title = '字小一點';
+  const fPlus = document.createElement('button'); fPlus.textContent = 'A+'; fPlus.title = '字大一點';
+  const fReset = document.createElement('button'); fReset.textContent = '重設'; fReset.title = '回到預設位置和大小';
+  const close = document.createElement('button'); close.className = 'zx'; close.textContent = '✕';
+  head.append(title, fMinus, fPlus, fReset, close);
   const body = document.createElement('div'); body.id = 'zhn-body';
-  panel.append(head, body);
+  const grip = document.createElement('div'); grip.id = 'zhn-grip';
+  panel.append(head, body, grip);
   document.body.append(btn, panel);
   btn.onclick = () => panel.classList.toggle('open');
   close.onclick = () => panel.classList.remove('open');
+
+  // 筆記面板：拖曳移動、右下角拉大小、字體縮放（設定會記住）
+  const NUI = 'zhnotes:ui';
+  let ui = {}; try { ui = JSON.parse(localStorage.getItem(NUI) || '{}') || {}; } catch (e) { ui = {}; }
+  const saveUi = () => { try { localStorage.setItem(NUI, JSON.stringify(ui)); } catch (e) {} };
+  function applyUi() {
+    body.style.fontSize = (14 * (ui.f || 1)) + 'px';
+    if (ui.l != null) {
+      const l = Math.min(Math.max(0, ui.l), innerWidth - 120), t = Math.min(Math.max(0, ui.t), innerHeight - 60);
+      Object.assign(panel.style, { left: l + 'px', top: t + 'px', right: 'auto', bottom: 'auto' });
+    } else Object.assign(panel.style, { left: '', top: '', right: '', bottom: '' });
+    if (ui.w) { panel.style.width = ui.w + 'px'; panel.style.height = ui.h + 'px'; }
+    else { panel.style.width = ''; panel.style.height = ''; }
+  }
+  applyUi();
+  const setF = (f) => { ui.f = Math.min(2, Math.max(0.6, Math.round(f * 10) / 10)); saveUi(); applyUi(); };
+  fMinus.onclick = () => setF((ui.f || 1) - 0.1);
+  fPlus.onclick = () => setF((ui.f || 1) + 0.1);
+  fReset.onclick = () => { ui = { f: ui.f }; saveUi(); applyUi(); };
+  let nd = null;
+  head.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    const r = panel.getBoundingClientRect();
+    nd = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    e.preventDefault();
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!nd) return;
+    ui.l = e.clientX - nd.dx; ui.t = e.clientY - nd.dy; applyUi();
+  });
+  document.addEventListener('pointerup', () => { if (nd) { nd = null; saveUi(); } });
+  // 右下角拖曳改大小（CSS resize）：放開滑鼠時記住大小
+  const saveSize = () => {
+    if (!panel.classList.contains('open')) return;
+    const r = panel.getBoundingClientRect();
+    if (!r.width) return;
+    if (Math.abs(r.width - (ui.w || 0)) > 2 || Math.abs(r.height - (ui.h || 0)) > 2) {
+      if (ui.w || panel.style.width) { ui.w = Math.round(r.width); ui.h = Math.round(r.height); saveUi(); }
+    }
+  };
+  panel.addEventListener('mouseup', saveSize);
+  setInterval(saveSize, 1500);
 
   function seekTo(sec) {
     const v = document.querySelector('#movie_player video');
