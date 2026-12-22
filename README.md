@@ -19,6 +19,7 @@
 | 影片 | 長度 |
 |---|---|
 | [The Elektron DIGITAKT complete Deep Dive guide tutorial（XNB）](https://www.youtube.com/watch?v=KQ4UCfROIfk) | 2:29:41 |
+| [Advanced SOUNDDESIGN in U-HE DIVA（Melodic Techno Academy）](https://www.youtube.com/watch?v=zUXaKdfVh4U) | 12:18 |
 
 ### 畫面上的控制
 
